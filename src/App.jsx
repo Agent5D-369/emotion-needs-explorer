@@ -133,8 +133,9 @@ const I18N = {
       help: "Help",
     },
     support: {
-      talk: "Talk about it now",
-      donate: "Support with a donation",
+      notice: "Optional external services for adults. The AI coach, PayPal support payment, and booking site have their own policies. No report is sent automatically. Do not share identifying or sensitive details.",
+      talk: "Visit AI coach",
+      donate: "Voluntary support",
       book: "Book coaching support",
     },
     themeLabel: "Themes",
@@ -226,7 +227,7 @@ const I18N = {
         scriptsCopy: "Pick the words that match the move you need: request, boundary, repair, or coaching conversation.",
         deeper: "Optional deeper guidance",
         shareable: "Shareable insight",
-        shareableCopy: "Use this public version when you want to share the tool without sharing the private story.",
+        shareableCopy: "Share the tool only. This card contains no check-in answers.",
         notSelected: "not selected",
         situation: "Situation",
         bodySignals: "Body signals",
@@ -280,8 +281,9 @@ const I18N = {
       help: "Ayuda",
     },
     support: {
-      talk: "Hablarlo ahora",
-      donate: "Apoyar con donación",
+      notice: "Servicios externos opcionales para adultos. El asistente de IA, PayPal y la agenda tienen sus propias políticas. No se envía ningún informe automáticamente. No compartas datos personales ni sensibles.",
+      talk: "Visitar asistente de IA",
+      donate: "Apoyo voluntario",
       book: "Reservar apoyo",
     },
     themeLabel: "Temas",
@@ -380,7 +382,7 @@ const I18N = {
         scriptsCopy: "Elige las palabras que coincidan con el movimiento que necesitas: petición, límite, reparación o conversación de guía.",
         deeper: "Guía más profunda opcional",
         shareable: "Insight para compartir",
-        shareableCopy: "Usa esta versión pública cuando quieras compartir la herramienta sin compartir la historia privada.",
+        shareableCopy: "Comparte solo la herramienta. Esta tarjeta no incluye respuestas del check-in.",
         notSelected: "no seleccionado",
         situation: "Situación",
         bodySignals: "Señales corporales",
@@ -1551,6 +1553,7 @@ function LanguagePicker({ lang, setLang, compact = false }) {
       {LANGUAGES.map((language) => (
         <button
           key={language.id}
+          aria-pressed={lang === language.id}
           onClick={() => setLang(language.id)}
           className={cls(
             "min-h-10 rounded-lg border px-3 text-left text-xs font-black transition",
@@ -1580,6 +1583,7 @@ function showToast(msg) {
     document.body.appendChild(portal);
   }
   const node = document.createElement("div");
+  node.setAttribute("role", "status");
   node.className =
     "rounded-lg border border-stone-200 bg-white px-4 py-2 text-sm font-medium text-stone-950 shadow-lg";
   node.textContent = msg;
@@ -1596,22 +1600,22 @@ function copyText(text) {
     ta.style.top = "-9999px";
     document.body.appendChild(ta);
     ta.select();
-    document.execCommand("copy");
-    document.body.removeChild(ta);
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch { /* clipboard unavailable */ }
+    finally { document.body.removeChild(ta); }
+    return copied;
   };
 
   if (navigator.clipboard?.writeText) {
     navigator.clipboard.writeText(text).then(
       () => showToast("Copied"),
       () => {
-        fallback();
-        showToast("Copied");
+        showToast(fallback() ? "Copied" : "Copy unavailable");
       }
     );
     return;
   }
-  fallback();
-  showToast("Copied");
+  showToast(fallback() ? "Copied" : "Copy unavailable");
 }
 
 function makeReportId() {
@@ -1660,38 +1664,34 @@ function buildGrowthPlan(report, lang = "en") {
   };
 }
 
-function buildShareCardText(report, lang = "en") {
-  if (!report) return "";
-  const topNeed = report.needs?.[0] || "clarity";
-  const shadow = report.shadows?.[0]?.label || "a protective pattern";
-  if (lang === "es") {
-    return [
-      "Pausé antes de reaccionar.",
-      `Emoción: ${report.specific || "activación"}`,
-      `Necesidad: ${localizeNeed(topNeed, "es")}`,
-      `Patrón a vigilar: ${shadow}`,
-      `Siguiente movimiento: ${buildGrowthPlan(report, "es").today}`,
-      "",
-      "Explora tu señal: https://exploringneeds.com/",
-    ].join("\n");
-  }
-  return [
-    "I paused before reacting.",
-    `Feeling: ${report.specific || "activated"}`,
-    `Need: ${topNeed}`,
-    `Pattern to watch: ${shadow}`,
-    `Next move: ${buildGrowthPlan(report).today}`,
-    "",
-    "Explore your signal: https://exploringneeds.com/",
-  ].join("\n");
+function buildShareCardText(_report, lang = "en") {
+  return lang === "es"
+    ? "Antes de reaccionar, descubre la necesidad. Explora esta herramienta gratuita: https://exploringneeds.com/"
+    : "Before you react, find the need. Explore this free tool: https://exploringneeds.com/";
 }
-
 function shareText(title, text) {
   if (navigator.share) {
-    navigator.share({ title, text }).catch(() => copyText(text));
+    navigator.share({ title, text }).catch((error) => {
+      if (error?.name !== "AbortError") showToast("Sharing unavailable. Use Copy if you want to copy the text.");
+    });
     return;
   }
   copyText(text);
+}
+function PrivacyFooter({ lang, setTab }) {
+  const es = lang === "es";
+  return <footer className="mx-auto mt-6 max-w-4xl space-y-3 border-t border-stone-200 px-4 py-5 text-sm text-stone-700">
+    <p>{es ? "Herramienta educativa gratuita. No es terapia, diagnóstico ni un servicio de emergencia. Tus respuestas no se envían desde esta aplicación; los informes se guardan solo si eliges guardarlos. Usa un dispositivo privado." : "Free educational tool. Not therapy, diagnosis or an emergency service. Your answers are not sent by this app; reports are saved only if you choose to save them. Use a private device."}</p>
+    <nav aria-label={es ? "Privacidad y términos" : "Privacy and terms"} className="flex flex-wrap gap-x-5 gap-y-2">
+      <a className="underline" href={`/legal.html#${es ? "es-privacy" : "privacy"}`}>{es ? "Privacidad" : "Privacy policy"}</a>
+      <a className="underline" href={`/legal.html#${es ? "es-cookies" : "cookies"}`}>{es ? "Cookies y almacenamiento" : "Cookies & storage"}</a>
+      <a className="underline" href={`/legal.html#${es ? "es-terms" : "terms"}`}>{es ? "Términos y uso seguro" : "Terms & safe use"}</a>
+      <a className="underline" href={`/legal.html#${es ? "es-payment" : "payment"}`}>{es ? "Pagos y reembolsos" : "Payments & refunds"}</a>
+      <a className="underline" href={`/legal.html#${es ? "es-accessibility" : "accessibility"}`}>{es ? "Accesibilidad y contacto" : "Accessibility & contact"}</a>
+      <button type="button" className="underline text-left" onClick={() => setTab("reports")}>{es ? "Gestionar o borrar informes" : "Manage or delete reports"}</button>
+    </nav>
+    <p>Exploring Needs · Rick Broider</p>
+  </footer>;
 }
 
 function getCopy(lang = "en") {
@@ -1767,7 +1767,9 @@ function Term({ id, children, lang = "en", className = "" }) {
 
 function SupportActions({ className = "", t = makeTranslator("en") }) {
   return (
-    <div className={cls("grid gap-2 sm:grid-cols-3", className)}>
+    <div className={cls("space-y-2", className)}>
+      <p className="text-sm text-stone-700">{t("support.notice")}</p>
+      <div className="grid gap-2 sm:grid-cols-3">
       <a
         href={AI_COACH_URL}
         target="_blank"
@@ -1795,6 +1797,7 @@ function SupportActions({ className = "", t = makeTranslator("en") }) {
         <CalendarDays size={16} />
         {t("support.book")}
       </a>
+      </div>
     </div>
   );
 }
@@ -1803,6 +1806,7 @@ function Chip({ children, active, onClick, className = "" }) {
   return (
     <button
       type="button"
+      aria-pressed={Boolean(active)}
       onClick={onClick}
       className={cls(
         "min-h-11 min-w-0 max-w-full rounded-lg border px-3 py-2 text-left text-sm font-semibold transition",
@@ -1841,6 +1845,7 @@ function ThemePicker({ themeId, setThemeId, compact = false, t = makeTranslator(
       {THEMES.map((theme) => (
         <button
           key={theme.id}
+          aria-pressed={themeId === theme.id}
           onClick={() => setThemeId(theme.id)}
           className={cls(
             "flex min-h-10 items-center gap-2 rounded-lg border px-3 text-left text-xs font-bold transition",
@@ -1859,6 +1864,7 @@ function AppShell({ tab, setTab, onNewCheckIn, themeId, setThemeId, lang, setLan
   const theme = THEMES.find((item) => item.id === themeId) || THEMES[0];
   return (
     <div className={cls("min-h-screen overflow-x-hidden", `theme-${theme.mode}`, theme.bg, theme.text)}>
+      <a href="#main-content" className="skip-link">{lang === "es" ? "Ir al contenido" : "Skip to content"}</a>
       <div className="mx-auto flex min-h-screen max-w-7xl flex-col md:flex-row">
         <aside className={cls("hidden w-64 shrink-0 border-r px-5 py-6 md:block", theme.surface, theme.border)}>
           <div className="mb-8 flex items-center gap-3">
@@ -1874,6 +1880,7 @@ function AppShell({ tab, setTab, onNewCheckIn, themeId, setThemeId, lang, setLan
             {navItems.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
+                aria-current={tab === id ? "page" : undefined}
                 onClick={() => setTab(id)}
                 className={cls(
                   "flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold transition",
@@ -1918,7 +1925,8 @@ function AppShell({ tab, setTab, onNewCheckIn, themeId, setThemeId, lang, setLan
               </div>
             </div>
           </header>
-          <div className="min-w-0 px-4 py-5 md:px-8 md:py-8">{children}</div>
+          <div id="main-content" tabIndex={-1} className="min-w-0 px-4 py-5 md:px-8 md:py-8">{children}</div>
+          <PrivacyFooter lang={lang} setTab={setTab} />
         </main>
       </div>
 
@@ -2177,7 +2185,9 @@ function TransformationPaths({ setTab }) {
 
 function GuidedCheckIn({ rows, saveReport, setTab, lang = "en", t = makeTranslator("en") }) {
   const [step, setStep] = useState(0);
+  const [reportId] = useState(makeReportId);
   const [audience, setAudience] = useState("man");
+  const youth = audience === "teen-boy" || audience === "teen-girl";
   const [modeId, setModeId] = useState("quick");
   const [situationId, setSituationId] = useState(SITUATIONS[0].id);
   const [bodyIds, setBodyIds] = useState([]);
@@ -2264,7 +2274,7 @@ function GuidedCheckIn({ rows, saveReport, setTab, lang = "en", t = makeTranslat
   };
 
   const report = {
-    id: makeReportId(),
+    id: reportId,
     source: lang === "es" ? "Check In Guiado" : "Guided Check In",
     core: activePath.core,
     sub: activePath.sub,
@@ -2284,8 +2294,7 @@ function GuidedCheckIn({ rows, saveReport, setTab, lang = "en", t = makeTranslat
   const shareCardText = buildShareCardText(report, lang);
 
   const saveCurrentReport = () => {
-    saveReport(report);
-    showToast(t("checkin.saved"));
+    if (!youth) saveReport(report);
   };
 
   const summary = [
@@ -2338,6 +2347,7 @@ function GuidedCheckIn({ rows, saveReport, setTab, lang = "en", t = makeTranslat
               title={t("checkin.steps.whoTitle")}
               copy={t("checkin.steps.whoCopy")}
             />
+            <p className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm text-stone-700">{lang === "es" ? "Las respuestas se quedan en esta página. Si eres menor de edad, usa la herramienta con un adulto de confianza; no guardes ni compartas información personal. No es una evaluación clínica." : "Answers stay in this page. If you are under 18, use this tool with a trusted adult; do not save or share identifying information. This is not a clinical assessment."}</p>
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
               <div className="text-sm font-black text-stone-950">{t("checkin.steps.howTitle")}</div>
               <div className="mt-3 grid gap-2">
@@ -2624,21 +2634,22 @@ function GuidedCheckIn({ rows, saveReport, setTab, lang = "en", t = makeTranslat
                 </Button>
               </div>
             </div>
+            <p className="text-sm text-stone-700">{youth ? (lang === "es" ? "El modo adolescente no guarda informes. Puedes revisar el resultado en esta página. Habla con un adulto de confianza si necesitas apoyo." : "Teen mode does not save reports. Review the result here and talk with a trusted adult if you need support.") : (lang === "es" ? "Guardar es opcional. El informe puede contener datos íntimos y quedar visible para otras personas que usen este navegador. No lo guardes en un dispositivo compartido." : "Saving is optional. This report can contain intimate information and may be visible to other people using this browser. Do not save on a shared device.")}</p>
             <div className="grid gap-2 sm:grid-cols-3">
-              <Button variant="amber" onClick={() => copyText(summary)}>
+              {!youth && <Button variant="amber" onClick={() => { if (window.confirm(lang === "es" ? "¿Copiar el informe privado al portapapeles?" : "Copy this private report to your clipboard? Other apps could access it.")) copyText(summary); }}>
                 <Clipboard size={16} />
                 {t("checkin.buttons.copy")}
-              </Button>
-              <Button variant="secondary" onClick={saveCurrentReport}>
+              </Button>}
+              {!youth && <Button variant="secondary" onClick={saveCurrentReport}>
                 <Save size={16} />
                 {t("checkin.buttons.saveReport")}
-              </Button>
-              <Button variant="secondary" onClick={() => { saveCurrentReport(); setTab("reports"); }}>
+              </Button>}
+              {!youth && <Button variant="secondary" onClick={() => setTab("reports")}>
                 {t("checkin.buttons.viewReports")}
                 <ArrowRight size={16} />
-              </Button>
+              </Button>}
             </div>
-            <SupportActions t={t} />
+            {!youth && <SupportActions t={t} />}
           </div>
         )}
 
@@ -2705,8 +2716,9 @@ function Explore({ rows, saveReport, setTab }) {
   const signalScripts = SCRIPT_TYPES.map((script) =>
     script.build({ emotion: specific, needs, situation: "Feelings Library", audience: "person", mode: "Feelings Library" })
   );
+  const libraryReportId = useMemo(() => makeReportId(), [core, sub, specific]);
   const libraryReport = {
-    id: makeReportId(),
+    id: libraryReportId,
     source: "Feelings Library",
     core,
     sub,
@@ -2729,8 +2741,9 @@ function Explore({ rows, saveReport, setTab }) {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-3 text-stone-400" size={18} />
             <input
+              aria-label="Search feelings and needs"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => setQuery(e.target.value.slice(0, 120))}
               placeholder="Search lonely, respect, anxious..."
               className="h-11 w-full rounded-lg border border-stone-200 pl-10 pr-3 text-sm outline-none focus:border-stone-950"
             />
@@ -2821,7 +2834,6 @@ function Explore({ rows, saveReport, setTab }) {
             variant="secondary"
             onClick={() => {
               saveReport(libraryReport);
-              showToast("Learning note saved to this browser");
             }}
           >
             <Save size={16} />Save learning note
@@ -2886,7 +2898,7 @@ function Scripts({ latest }) {
   );
 }
 
-function Reports({ reports, lang = "en" }) {
+function Reports({ reports, deleteReport, lang = "en" }) {
   const [selectedId, setSelectedId] = useState(reports[0]?.id || "");
   const report = reports.find((item) => item.id === selectedId) || reports[0];
   useEffect(() => {
@@ -2895,7 +2907,7 @@ function Reports({ reports, lang = "en" }) {
     }
   }, [reports, selectedId]);
   const growthPlan = buildGrowthPlan(report);
-  const shareCardText = buildShareCardText(report);
+  const shareCardText = buildShareCardText(report, lang);
   const payload = report
     ? [
         `${APP_TITLE} check-in report`,
@@ -2961,6 +2973,7 @@ function Reports({ reports, lang = "en" }) {
       <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-stone-700">
         Reports persist only in this browser using local storage. No account means no cross-device sync, no cloud backup, and no recovery if browser data is cleared.
       </div>
+      <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => deleteReport(report.id)}>{lang === "es" ? "Borrar este informe" : "Delete this report"}</Button><Button variant="secondary" onClick={() => deleteReport(null)}>{lang === "es" ? "Borrar todos los informes" : "Delete all reports"}</Button></div>
       {reports.length > 1 ? (
         <div className="grid gap-2">
           {reports.map((item) => (
@@ -2993,7 +3006,7 @@ function Reports({ reports, lang = "en" }) {
       <div className="rounded-lg border border-stone-200 bg-white p-4">
         <div className="text-sm font-black text-stone-950">Shareable insight</div>
         <p className="mt-2 text-sm leading-6 text-stone-700">
-          A short, non-private version of the report that can invite someone else into the tool without exposing the full story.
+          Share the free tool. This card contains no private answers or report details.
         </p>
         <pre className="mt-3 whitespace-pre-wrap rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm leading-6 text-stone-800">{shareCardText}</pre>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -3084,8 +3097,8 @@ function Reports({ reports, lang = "en" }) {
         </div>
       </div>
       <div className="grid gap-2 sm:grid-cols-3">
-        <Button variant="amber" onClick={() => copyText(payload)}><Clipboard size={16} />Copy report</Button>
-        <Button variant="secondary" onClick={() => shareText("Exploring Needs Report", payload)}>
+        <Button variant="amber" onClick={() => { if (window.confirm("Copy this private report to your clipboard? Other apps could access it.")) copyText(payload); }}><Clipboard size={16} />Copy report</Button>
+        <Button variant="secondary" onClick={() => { if (window.confirm("Share this private report? Choose a trusted recipient and review the content first.")) shareText("Exploring Needs Report", payload); }}>
           <ArrowRight size={16} />Share report
         </Button>
         <Button variant="secondary" onClick={() => copyText(`${report.frame}\n\n${ATTR_LINE}`)}>
@@ -3174,8 +3187,9 @@ function ShadowLibrary() {
           <Search className="absolute left-3 top-3 text-stone-400" size={18} />
           <input
             id="shadow-search"
+            aria-label="Search protective patterns"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => setQuery(event.target.value.slice(0, 120))}
             placeholder="Search control, blame, shame, attack, make it right..."
             className="h-11 w-full rounded-lg border border-stone-200 bg-white pl-10 pr-3 text-sm text-stone-950 outline-none focus:border-emerald-800"
           />
@@ -3493,19 +3507,17 @@ export default function App() {
   const [themeId, setThemeId] = useState("sage");
   const [lang, setLang] = useState(() => {
     try {
-      return window.localStorage.getItem(LANGUAGE_STORAGE_KEY) || "en";
+      return window.localStorage.getItem(LANGUAGE_STORAGE_KEY) === "es" ? "es" : "en";
     } catch {
       return "en";
     }
   });
-  const [reports, setReports] = useState(() => {
-    try {
-      const stored = window.localStorage.getItem(REPORTS_STORAGE_KEY);
-      return stored ? JSON.parse(stored) : [];
-    } catch {
-      return [];
-    }
-  });
+  const readReports = () => {
+    const stored = window.localStorage.getItem(REPORTS_STORAGE_KEY);
+    const parsed = stored ? JSON.parse(stored) : [];
+    return Array.isArray(parsed) ? parsed.filter(item => item && typeof item.id === "string") : [];
+  };
+  const [reports, setReports] = useState(() => { try { return readReports(); } catch { return []; } });
   const latestReport = reports[0] || null;
   const t = useMemo(() => makeTranslator(lang), [lang]);
 
@@ -3519,20 +3531,45 @@ export default function App() {
   }, [lang]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(REPORTS_STORAGE_KEY, JSON.stringify(reports));
-    } catch {
-      // Local storage can be unavailable in private or restricted browser modes.
-    }
-  }, [reports]);
+    const sync = event => {
+      if (event.key === REPORTS_STORAGE_KEY || event.key === null) {
+        try { setReports(readReports()); } catch { setReports([]); }
+      }
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
 
   const saveReport = (report) => {
+    if (!window.confirm(lang === "es" ? "¿Guardar este informe privado en este navegador? Si compartes el dispositivo, es mejor no guardarlo." : "Save this private report on this browser? Anyone who uses this browser may be able to see it.")) return false;
     const entry = {
       ...report,
       id: report.id || makeReportId(),
       createdAt: report.createdAt || new Date().toISOString(),
     };
-    setReports((prev) => [entry, ...prev].slice(0, 25));
+    try {
+      const next = [entry, ...readReports().filter(item => item.id !== entry.id)].slice(0, 25);
+      window.localStorage.setItem(REPORTS_STORAGE_KEY, JSON.stringify(next));
+      setReports(next);
+      showToast(t("checkin.saved"));
+      return true;
+    } catch {
+      showToast(lang === "es" ? "No se pudo guardar. El almacenamiento no está disponible." : "Report not saved. Browser storage is unavailable.");
+      return false;
+    }
+  };
+  const deleteReport = (id) => {
+    const prompt = id ? (lang === "es" ? "¿Borrar este informe de este navegador?" : "Permanently delete this report from this browser?") : (lang === "es" ? "¿Borrar todos los informes de este navegador?" : "Permanently delete all saved reports from this browser?");
+    if (!window.confirm(prompt)) return;
+    try {
+      const next = id ? readReports().filter(item => item.id !== id) : [];
+      if (next.length) window.localStorage.setItem(REPORTS_STORAGE_KEY, JSON.stringify(next));
+      else window.localStorage.removeItem(REPORTS_STORAGE_KEY);
+      setReports(next);
+      showToast(lang === "es" ? "Informes eliminados." : "Saved reports deleted.");
+    } catch {
+      showToast(lang === "es" ? "No se pudo borrar. Borra los datos del sitio en tu navegador." : "Could not delete. Clear this site's data in your browser settings.");
+    }
   };
 
   const startNewCheckIn = () => {
@@ -3558,7 +3595,7 @@ export default function App() {
       {tab === "explore" && <Explore rows={rows} saveReport={saveReport} setTab={setTab} />}
       {tab === "shadows" && <ShadowLibrary />}
       {tab === "scripts" && <Scripts latest={latestReport} />}
-      {tab === "reports" && <Reports reports={reports} lang={lang} />}
+      {tab === "reports" && <Reports reports={reports} deleteReport={deleteReport} lang={lang} />}
       {tab === "tracker" && <PatternTracker reports={reports} setTab={setTab} />}
       {tab === "help" && <HelpWiki setTab={setTab} />}
     </AppShell>

@@ -100,3 +100,10 @@
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
   }
 }
+
+:where(button,a,input,select,textarea,summary):focus-visible { outline:3px solid #2563eb; outline-offset:3px; }
+.theme-dark :where(button,a,input,select,textarea,summary):focus-visible { outline-color:#fcd34d; }
+.skip-link { position:absolute;top:0;left:1rem;z-index:60;padding:12px 16px;color:#fff;background:#164e35;transform:translateY(-150%); }
+.skip-link:focus { transform:translateY(0); }
+html { scroll-padding-top:5rem;scroll-padding-bottom:5rem; }
+@media(prefers-reduced-motion:reduce){ *,*::before,*::after { scroll-behavior:auto!important; transition-duration:0.01ms!important; animation-duration:0.01ms!important; } }
